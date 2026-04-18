@@ -1,0 +1,246 @@
+[
+  {
+    "id": "birth-registration-nsw",
+    "service_name": "Birth registration pathway",
+    "service_type": "registration",
+    "jurisdiction": "NSW",
+    "description": "Guides parents through the information commonly needed to register a child's birth with the state registry.",
+    "integration_level": "simulated_packet",
+    "likely_required_fields": [
+      "parent.firstName",
+      "parent.lastName",
+      "parent.address",
+      "baby.firstName",
+      "baby.lastName",
+      "baby.dateOfBirth",
+      "baby.placeOfBirth"
+    ],
+    "likely_documents": ["birth-notice", "parent-id"],
+    "reusable_fields": [
+      "parent.fullName",
+      "parent.address",
+      "baby.fullName",
+      "baby.dateOfBirth",
+      "baby.placeOfBirth"
+    ],
+    "rule_summary": [
+      "Birth is not already registered",
+      "Baby and parent identity details are available",
+      "Parent has or can obtain hospital birth notice"
+    ],
+    "rules": [
+      {
+        "field": "baby.birthRegistered",
+        "operator": "is_false",
+        "reason": "The profile says the birth has not yet been registered."
+      },
+      {
+        "field": "documents.birth-notice",
+        "operator": "is_true",
+        "reason": "The profile includes the hospital birth notice.",
+        "missingMessage": "Hospital birth notice is missing or not confirmed."
+      },
+      {
+        "field": "documents.parent-id",
+        "operator": "is_true",
+        "reason": "Parent identity evidence is available.",
+        "missingMessage": "Parent identity document is missing."
+      }
+    ],
+    "blockers": ["Missing hospital birth notice", "Missing parent identity evidence"],
+    "dependencies": [],
+    "priority_hint": "first",
+    "official_boundary": "SupportMate prepares a mock registration packet only. It does not submit to any registry."
+  },
+  {
+    "id": "parental-leave-support",
+    "service_name": "Parental leave support pathway",
+    "service_type": "leave",
+    "jurisdiction": "Commonwealth",
+    "description": "Helps an employed parent review information commonly needed before exploring parental leave and employer documentation.",
+    "integration_level": "guide_only",
+    "likely_required_fields": [
+      "parent.firstName",
+      "parent.lastName",
+      "parent.email",
+      "baby.dateOfBirth",
+      "household.employmentStatus",
+      "household.incomeRange"
+    ],
+    "likely_documents": ["employer-letter", "proof-of-birth"],
+    "reusable_fields": [
+      "parent.fullName",
+      "parent.email",
+      "baby.dateOfBirth",
+      "employment.status",
+      "household.incomeRange"
+    ],
+    "rule_summary": [
+      "Parent reports current employment or recent work",
+      "Baby date of birth is known",
+      "Employer evidence may be needed"
+    ],
+    "rules": [
+      {
+        "field": "household.employmentStatus",
+        "operator": "includes",
+        "value": "employed",
+        "reason": "The parent reports current or recent employment.",
+        "missingMessage": "Employment status does not currently indicate an employed pathway."
+      },
+      {
+        "field": "documents.employer-letter",
+        "operator": "is_true",
+        "reason": "Employer evidence is available.",
+        "missingMessage": "Employer letter or work evidence is missing."
+      }
+    ],
+    "blockers": ["Missing employer evidence", "Needs user review before contacting employer"],
+    "dependencies": ["birth-registration-nsw"],
+    "priority_hint": "high",
+    "official_boundary": "SupportMate drafts a preparation checklist and employer message only. It is not legal, financial, or benefits advice."
+  },
+  {
+    "id": "family-payment-pathway",
+    "service_name": "Newborn and family payment pathway",
+    "service_type": "payment",
+    "jurisdiction": "Commonwealth",
+    "description": "Matches the family profile to a mock payment preparation flow and highlights information commonly reused for benefit pathways.",
+    "integration_level": "simulated_packet",
+    "likely_required_fields": [
+      "parent.fullName",
+      "parent.dateOfBirth",
+      "parent.address",
+      "baby.dateOfBirth",
+      "household.incomeRange",
+      "household.residencyStatus"
+    ],
+    "likely_documents": ["proof-of-birth", "income-statement", "bank-details"],
+    "reusable_fields": [
+      "parent.fullName",
+      "parent.dateOfBirth",
+      "parent.address",
+      "baby.fullName",
+      "baby.dateOfBirth",
+      "household.incomeRange",
+      "household.residencyStatus"
+    ],
+    "rule_summary": [
+      "Residency status supports a likely pathway",
+      "Income information is available for triage",
+      "Proof of birth can support next steps"
+    ],
+    "rules": [
+      {
+        "field": "household.residencyStatus",
+        "operator": "not_equals",
+        "value": "temporary visitor",
+        "reason": "The residency status does not appear to be a temporary visitor category.",
+        "missingMessage": "Residency status may need review for payment pathways."
+      },
+      {
+        "field": "household.incomeRange",
+        "operator": "exists",
+        "reason": "The profile includes an income range for triage."
+      },
+      {
+        "field": "documents.proof-of-birth",
+        "operator": "is_true",
+        "reason": "Proof of birth is available.",
+        "missingMessage": "Proof of birth is missing."
+      }
+    ],
+    "blockers": ["Missing proof of birth", "Income details require user confirmation"],
+    "dependencies": ["birth-registration-nsw"],
+    "priority_hint": "high",
+    "official_boundary": "SupportMate creates a mock preparation packet. It does not lodge any payment claim."
+  },
+  {
+    "id": "medicare-newborn-next-steps",
+    "service_name": "Medicare newborn next steps",
+    "service_type": "health",
+    "jurisdiction": "Commonwealth",
+    "description": "Creates a health administration checklist for adding a newborn to family health records and tracking related documents.",
+    "integration_level": "guide_only",
+    "likely_required_fields": [
+      "parent.fullName",
+      "baby.fullName",
+      "baby.dateOfBirth",
+      "household.medicareEnrolled"
+    ],
+    "likely_documents": ["proof-of-birth", "medicare-card"],
+    "reusable_fields": [
+      "parent.fullName",
+      "baby.fullName",
+      "baby.dateOfBirth",
+      "household.medicareEnrolled"
+    ],
+    "rule_summary": [
+      "Household Medicare enrollment is known",
+      "Baby identity and birth date are available",
+      "Proof of birth may be reused"
+    ],
+    "rules": [
+      {
+        "field": "household.medicareEnrolled",
+        "operator": "is_true",
+        "reason": "The household reports existing Medicare enrollment.",
+        "missingMessage": "The household may need a Medicare enrollment review."
+      },
+      {
+        "field": "documents.proof-of-birth",
+        "operator": "is_true",
+        "reason": "Proof of birth is available.",
+        "missingMessage": "Proof of birth is missing."
+      }
+    ],
+    "blockers": ["Missing proof of birth", "Medicare enrollment status needs confirmation"],
+    "dependencies": [],
+    "priority_hint": "medium",
+    "official_boundary": "SupportMate explains likely next steps and prepares a mock checklist only."
+  },
+  {
+    "id": "identity-document-pack",
+    "service_name": "Baby identity document pack",
+    "service_type": "identity",
+    "jurisdiction": "NSW",
+    "description": "Prepares a reusable family identity bundle for future services, childcare, health, and travel administration.",
+    "integration_level": "implemented_mock",
+    "likely_required_fields": [
+      "parent.fullName",
+      "parent.address",
+      "baby.fullName",
+      "baby.dateOfBirth",
+      "baby.placeOfBirth"
+    ],
+    "likely_documents": ["parent-id", "proof-of-birth", "birth-certificate"],
+    "reusable_fields": [
+      "parent.fullName",
+      "parent.address",
+      "baby.fullName",
+      "baby.dateOfBirth",
+      "baby.placeOfBirth"
+    ],
+    "rule_summary": [
+      "Core family identity fields are present",
+      "Missing documents are tracked as reusable blockers",
+      "Bundle is internal to the prototype"
+    ],
+    "rules": [
+      {
+        "field": "parent.address",
+        "operator": "exists",
+        "reason": "Parent address is available for reusable identity records."
+      },
+      {
+        "field": "baby.dateOfBirth",
+        "operator": "exists",
+        "reason": "Baby date of birth is available."
+      }
+    ],
+    "blockers": ["Birth certificate may not be available until after registration"],
+    "dependencies": ["birth-registration-nsw"],
+    "priority_hint": "later",
+    "official_boundary": "SupportMate creates an internal reusable data bundle for demonstration."
+  }
+]
